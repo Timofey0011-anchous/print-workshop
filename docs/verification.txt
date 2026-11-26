@@ -1,0 +1,191 @@
+$ docker compose build
+print-workshop-quotes  Built
+print-workshop-gateway  Built
+print-workshop-materials  Built
+print-workshop-orders  Built
+
+$ docker compose up -d --wait
+Network print-workshop_workshop  Creating
+Network print-workshop_workshop  Created
+Container print-workshop-materials-1  Creating
+Container print-workshop-db-1  Creating
+Container print-workshop-materials-1  Created
+Container print-workshop-quotes-1  Creating
+Container print-workshop-quotes-1  Created
+Container print-workshop-db-1  Created
+Container print-workshop-orders-1  Creating
+Container print-workshop-orders-1  Created
+Container print-workshop-gateway-1  Creating
+Container print-workshop-gateway-1  Created
+Container print-workshop-materials-1  Starting
+Container print-workshop-db-1  Starting
+Container print-workshop-db-1  Started
+Container print-workshop-materials-1  Started
+Container print-workshop-materials-1  Waiting
+Container print-workshop-materials-1  Healthy
+Container print-workshop-quotes-1  Starting
+Container print-workshop-quotes-1  Started
+Container print-workshop-db-1  Waiting
+Container print-workshop-quotes-1  Waiting
+Container print-workshop-db-1  Healthy
+Container print-workshop-quotes-1  Healthy
+Container print-workshop-orders-1  Starting
+Container print-workshop-orders-1  Started
+Container print-workshop-orders-1  Waiting
+Container print-workshop-orders-1  Healthy
+Container print-workshop-gateway-1  Starting
+Container print-workshop-gateway-1  Started
+Container print-workshop-gateway-1  Waiting
+Container print-workshop-materials-1  Waiting
+Container print-workshop-quotes-1  Waiting
+Container print-workshop-orders-1  Waiting
+Container print-workshop-db-1  Waiting
+Container print-workshop-db-1  Healthy
+Container print-workshop-materials-1  Healthy
+Container print-workshop-orders-1  Healthy
+Container print-workshop-quotes-1  Healthy
+Container print-workshop-gateway-1  Healthy
+
+$ docker compose ps --format 'table {{.Service}}	{{.Status}}	{{.Ports}}'
+SERVICE     STATUS                    PORTS
+db          Up 28 seconds (healthy)   5432/tcp
+gateway     Up 12 seconds             80/tcp, 127.0.0.1:8187->8080/tcp
+materials   Up 28 seconds (healthy)
+orders      Up 17 seconds (healthy)
+quotes      Up 22 seconds (healthy)
+
+$ curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' http://localhost:8187/materials
+[{"code":"pla","name":"PLA","rubPerGram":3},{"code":"petg","name":"PETG","rubPerGram":4},{"code":"tpu","name":"Гибкий TPU","rubPerGram":7}]
+HTTP 200
+
+$ curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' http://localhost:8187/quotes/pla/40
+{"material":"pla","grams":40,"rubPerGram":3,"setupRub":50,"totalRub":170}
+HTTP 200
+
+$ curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' -H 'Content-Type: application/json' --data-binary @examples/order.json http://localhost:8187/orders
+{"id":1,"model":"Подставка для телефона","material":"pla","grams":40,"totalRub":170}
+HTTP 201
+
+$ curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' http://localhost:8187/orders/1
+{"id":1,"model":"Подставка для телефона","material":"pla","grams":40,"totalRub":170}
+HTTP 200
+
+$ curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' http://localhost:8187/quotes/pla/0
+{"error":"Вес должен быть целым числом от 1 до 2000 г"}
+HTTP 400
+
+$ curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' http://localhost:8187/quotes/abs/40
+{"error":"Такого пластика нет"}
+HTTP 404
+
+$ curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' -H 'Content-Type: application/json' -d '{"model":"Тест","material":"abs","grams":40}' http://localhost:8187/orders
+{"error":"Такого пластика нет"}
+HTTP 404
+
+$ docker compose logs --no-color --tail=60 orders quotes materials
+quotes-1  | HTTP port 8080
+quotes-1  | GET http://materials:8080/materials/pla -> 200
+quotes-1  | GET /quotes/pla/40 -> 200
+quotes-1  | GET http://materials:8080/materials/pla -> 200
+quotes-1  | GET /quotes/pla/40 -> 200
+quotes-1  | GET /quotes/pla/0 -> 400
+quotes-1  | GET http://materials:8080/materials/abs -> 404
+quotes-1  | GET /quotes/abs/40 -> 404
+quotes-1  | GET http://materials:8080/materials/abs -> 404
+quotes-1  | GET /quotes/abs/40 -> 404
+orders-1  | HTTP port 8080
+orders-1  | GET http://quotes:8080/quotes/pla/40 -> 200
+orders-1  | POST /orders -> 201
+orders-1  | GET /orders/1 -> 200
+orders-1  | GET http://quotes:8080/quotes/abs/40 -> 404
+orders-1  | POST /orders -> 404
+materials-1  | HTTP port 8080
+materials-1  | GET /materials -> 200
+materials-1  | GET /materials/pla -> 200
+materials-1  | GET /materials/pla -> 200
+materials-1  | GET /materials/abs -> 404
+materials-1  | GET /materials/abs -> 404
+
+$ docker compose down
+ Container print-workshop-gateway-1  Stopping
+ Container print-workshop-gateway-1  Stopped
+ Container print-workshop-gateway-1  Removing
+ Container print-workshop-gateway-1  Removed
+ Container print-workshop-orders-1  Stopping
+ Container print-workshop-orders-1  Stopped
+ Container print-workshop-orders-1  Removing
+ Container print-workshop-orders-1  Removed
+ Container print-workshop-quotes-1  Stopping
+ Container print-workshop-db-1  Stopping
+ Container print-workshop-db-1  Stopped
+ Container print-workshop-db-1  Removing
+ Container print-workshop-quotes-1  Stopped
+ Container print-workshop-quotes-1  Removing
+ Container print-workshop-quotes-1  Removed
+ Container print-workshop-materials-1  Stopping
+ Container print-workshop-db-1  Removed
+ Container print-workshop-materials-1  Stopped
+ Container print-workshop-materials-1  Removing
+ Container print-workshop-materials-1  Removed
+ Network print-workshop_workshop  Removing
+ Network print-workshop_workshop  Removed
+
+$ docker compose up -d --wait
+ Network print-workshop_workshop  Creating
+ Network print-workshop_workshop  Created
+ Container print-workshop-materials-1  Creating
+ Container print-workshop-db-1  Creating
+ Container print-workshop-materials-1  Created
+ Container print-workshop-quotes-1  Creating
+ Container print-workshop-quotes-1  Created
+ Container print-workshop-db-1  Created
+ Container print-workshop-orders-1  Creating
+ Container print-workshop-orders-1  Created
+ Container print-workshop-gateway-1  Creating
+ Container print-workshop-gateway-1  Created
+ Container print-workshop-db-1  Starting
+ Container print-workshop-materials-1  Starting
+ Container print-workshop-db-1  Started
+ Container print-workshop-materials-1  Started
+ Container print-workshop-materials-1  Waiting
+ Container print-workshop-materials-1  Healthy
+ Container print-workshop-quotes-1  Starting
+ Container print-workshop-quotes-1  Started
+ Container print-workshop-db-1  Waiting
+ Container print-workshop-quotes-1  Waiting
+ Container print-workshop-db-1  Healthy
+ Container print-workshop-quotes-1  Healthy
+ Container print-workshop-orders-1  Starting
+ Container print-workshop-orders-1  Started
+ Container print-workshop-orders-1  Waiting
+ Container print-workshop-orders-1  Healthy
+ Container print-workshop-gateway-1  Starting
+ Container print-workshop-gateway-1  Started
+ Container print-workshop-db-1  Waiting
+ Container print-workshop-gateway-1  Waiting
+ Container print-workshop-materials-1  Waiting
+ Container print-workshop-quotes-1  Waiting
+ Container print-workshop-orders-1  Waiting
+ Container print-workshop-orders-1  Healthy
+ Container print-workshop-materials-1  Healthy
+ Container print-workshop-gateway-1  Healthy
+ Container print-workshop-db-1  Healthy
+ Container print-workshop-quotes-1  Healthy
+
+$ docker compose ps --format 'table {{.Service}}	{{.Status}}	{{.Ports}}'
+SERVICE     STATUS                    PORTS
+db          Up 16 seconds (healthy)   5432/tcp
+gateway     Up Less than a second     80/tcp, 127.0.0.1:8187->8080/tcp
+materials   Up 16 seconds (healthy)
+orders      Up 5 seconds (healthy)
+quotes      Up 11 seconds (healthy)
+
+$ curl -sS --max-time 10 -w '\nHTTP %{http_code}\n' http://localhost:8187/orders/1
+{"id":1,"model":"Подставка для телефона","material":"pla","grams":40,"totalRub":170}
+HTTP 200
+
+$ docker compose exec -T db psql -U postgres -d app -c 'SELECT id, model, material, grams, total_rub FROM print_orders WHERE id = 1;'
+ id |         model          | material | grams | total_rub
+----+------------------------+----------+-------+-----------
+  1 | Подставка для телефона | pla      |    40 |       170
+(1 row)

@@ -1,0 +1,56 @@
+digraph Context {
+graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.45, ranksep=0.65, fontname="DejaVu Sans", labelloc=t, fontsize=20, fontcolor="#162e44"]
+node [shape=box, style="rounded,filled", color="#9bb4bf", fillcolor="#e9f3f5", fontcolor="#142f43", fontname="DejaVu Sans", fontsize=12, margin="0.2,0.13"]
+edge [color="#516675", fontcolor="#344b5c", fontname="DejaVu Sans", fontsize=10, arrowsize=0.75]
+label="Контекст   /   Заявки на 3D-печать"
+person [label="Ученик мастерской\n[пользователь]", fillcolor="#f6e9d7"]
+system [label="Заявки на 3D-печать\n[программная система]\n\nПоказывает цены на пластик,\nрассчитывает и хранит заявки."]
+person -> system [label="выбирает пластик, узнаёт цену,\nсоздаёт заявку и смотрит результат"]
+}
+
+digraph Containers {
+graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.45, ranksep=0.65, fontname="DejaVu Sans", labelloc=t, fontsize=20, fontcolor="#162e44"]
+node [shape=box, style="rounded,filled", color="#9bb4bf", fillcolor="#e9f3f5", fontcolor="#142f43", fontname="DejaVu Sans", fontsize=12, margin="0.2,0.13"]
+edge [color="#516675", fontcolor="#344b5c", fontname="DejaVu Sans", fontsize=10, arrowsize=0.75]
+label="Контейнеры   /   Заявки на 3D-печать"
+person [label="Ученик · curl или Postman", fillcolor="#f6e9d7"]
+subgraph cluster_system {
+label="Система заявок · сеть workshop"; labeljust=l; color="#a8b8c0"; style="rounded,dashed"; fontsize=13; margin=18
+gateway [label="gateway   ·   Nginx\nМаршрутизация запросов"]
+orders [label="orders   ·   Java 21\nСоздание и чтение заявок"]
+quotes [label="quotes   ·   Java 21\nРасчёт стоимости"]
+materials [label="materials   ·   Java 21\nКаталог пластиков и тарифов"]
+db [label="db   ·   PostgreSQL 16\nТаблица print_orders\nТом db_data", shape=cylinder, fillcolor="#e6eddf"]
+{rank=same; orders; quotes; materials}
+gateway -> orders [label="HTTP /orders"]
+gateway -> quotes [label="HTTP /quotes"]
+gateway -> materials [label="HTTP /materials"]
+orders -> quotes [label="HTTP\nзапрос цены"]
+quotes -> materials [label="HTTP\nцена за грамм"]
+orders -> db [label="JDBC · SQL\nзапись и чтение"]
+}
+person -> gateway [label="HTTP · localhost:8187"]
+}
+
+digraph Components {
+graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.45, ranksep=0.65, fontname="DejaVu Sans", labelloc=t, fontsize=20, fontcolor="#162e44"]
+node [shape=box, style="rounded,filled", color="#9bb4bf", fillcolor="#e9f3f5", fontcolor="#142f43", fontname="DejaVu Sans", fontsize=12, margin="0.2,0.13"]
+edge [color="#516675", fontcolor="#344b5c", fontname="DejaVu Sans", fontsize=10, arrowsize=0.75]
+label="Компоненты   /   Сервис заявок"
+gw [label="gateway · Nginx", fillcolor="#f6e9d7"]
+subgraph cluster_orders {
+label="Контейнер orders · Java 21"; labeljust=l; color="#a8b8c0"; style="rounded,dashed"; fontsize=13; margin=18
+http [label="HTTP-обработчик · Api.start\nПриём запроса, JSON-ответ и лог"]
+logic [label="Orders\nПроверка полей, создание и поиск заявки"]
+client [label="HTTP-клиент · Api.get\nЗапрос готовой стоимости"]
+repo [label="OrderStore\nПодготовленные SQL-запросы"]
+http -> logic [label="метод и путь"]
+logic -> client [label="код пластика и вес"]
+logic -> repo [label="сохранить заявку / найти по ID"]
+}
+quote [label="quotes · Java 21", fillcolor="#f6e9d7"]
+db [label="db · PostgreSQL 16",shape=cylinder, fillcolor="#e6eddf"]
+gw -> http [label="HTTP /orders"]
+client -> quote [label="HTTP GET /quotes/{код}/{вес}"]
+repo -> db [label="JDBC"]
+}
