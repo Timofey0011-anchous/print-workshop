@@ -1,0 +1,12 @@
+server {
+    listen ${PORT};
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $materials http://materials:${SERVICE_PORT};
+    set $quotes http://quotes:${SERVICE_PORT};
+    set $orders http://orders:${SERVICE_PORT};
+
+    location ~ ^/materials(/|$) { proxy_pass $materials; }
+    location ~ ^/quotes(/|$)    { proxy_pass $quotes; }
+    location ~ ^/orders(/|$)    { proxy_pass $orders; }
+    location / { return 404; }
+}

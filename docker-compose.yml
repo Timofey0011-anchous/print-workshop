@@ -1,0 +1,82 @@
+name: print-workshop
+
+x-api: &api
+  networks: [workshop]
+  healthcheck:
+    test: ["CMD-SHELL", "wget -Y off -q -O /dev/null http://127.0.0.1:$$PORT/health"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 5s
+
+services:
+  materials:
+    <<: *api
+    build:
+      context: .
+      dockerfile: materials/Dockerfile
+    environment:
+      PORT: ${SERVICE_PORT:-8080}
+
+  quotes:
+    <<: *api
+    build:
+      context: .
+      dockerfile: quotes/Dockerfile
+    environment:
+      PORT: ${SERVICE_PORT:-8080}
+      MATERIALS_URL: http://materials:${SERVICE_PORT:-8080}
+      SETUP_RUB: ${SETUP_RUB:-50}
+    depends_on:
+      materials:
+        condition: service_healthy
+
+  orders:
+    <<: *api
+    build:
+      context: .
+      dockerfile: orders/Dockerfile
+    environment:
+      PORT: ${SERVICE_PORT:-8080}
+      QUOTES_URL: http://quotes:${SERVICE_PORT:-8080}
+      DB_URL: jdbc:postgresql://db:5432/app
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-workshop_demo}
+    depends_on:
+      db:
+        condition: service_healthy
+      quotes:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-workshop_demo}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks: [workshop]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  gateway:
+    build: ./gateway
+    environment:
+      PORT: 8080
+      SERVICE_PORT: ${SERVICE_PORT:-8080}
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8187}:8080"
+    networks: [workshop]
+    depends_on:
+      orders:
+        condition: service_healthy
+
+networks:
+  workshop:
+
+volumes:
+  db_data:
